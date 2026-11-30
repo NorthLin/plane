@@ -8,6 +8,8 @@ import { Extension } from "@tiptap/core";
 // constants
 import { CORE_EXTENSIONS } from "@/constants/extension";
 
+export const isIMECompositionEvent = (event: KeyboardEvent) => event.isComposing || event.keyCode === 229;
+
 export const EnterKeyExtension = (onEnterKeyPress?: () => void) =>
   Extension.create({
     name: CORE_EXTENSIONS.ENTER_KEY,
@@ -15,6 +17,9 @@ export const EnterKeyExtension = (onEnterKeyPress?: () => void) =>
     addKeyboardShortcuts(this) {
       return {
         Enter: () => {
+          // Some browsers report Enter as not composing while the IME is committing.
+          if (this.editor.view.composing) return false;
+
           const { activeDropbarExtensions } = this.editor.storage.utility;
 
           if (activeDropbarExtensions.length === 0) {

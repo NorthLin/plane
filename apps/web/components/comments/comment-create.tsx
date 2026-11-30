@@ -10,6 +10,7 @@ import { useForm, Controller } from "react-hook-form";
 // plane imports
 import { CommentBox } from "@plane/blocks/comment-box";
 import { EIssueCommentAccessSpecifier } from "@plane/constants";
+import { isIMECompositionEvent } from "@plane/editor";
 import type { EditorRefApi } from "@plane/editor";
 import { useTranslation } from "@plane/i18n";
 import type { TIssueComment, TCommentsOperations } from "@plane/types";
@@ -91,10 +92,12 @@ export const CommentCreate = observer(function CommentCreate(props: TCommentCrea
 
   return (
     <div
+      role="presentation"
       className="sticky bottom-0 z-[4] bg-surface-1 sm:static"
       onKeyDown={(e) => {
         if (
           e.key === "Enter" &&
+          !isIMECompositionEvent(e.nativeEvent) &&
           !e.shiftKey &&
           !e.ctrlKey &&
           !e.metaKey &&

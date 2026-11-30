@@ -10,6 +10,7 @@ import { useForm } from "react-hook-form";
 // plane imports
 import { Button } from "@makeplane/propel/components/button";
 import { CommentBox } from "@plane/blocks/comment-box";
+import { isIMECompositionEvent } from "@plane/editor";
 import type { EditorRefApi } from "@plane/editor";
 import { useTranslation } from "@plane/i18n";
 import type { TCommentsOperations, TIssueComment } from "@plane/types";
@@ -126,7 +127,15 @@ export const CommentCardEditForm = observer(function CommentCardEditForm(props: 
           role="presentation"
           className="w-full"
           onKeyDown={(e) => {
-            if (e.key === "Enter" && !e.shiftKey && !e.ctrlKey && !e.metaKey && !isEmpty) handleSubmit(onEnter)(e);
+            if (
+              e.key === "Enter" &&
+              !isIMECompositionEvent(e.nativeEvent) &&
+              !e.shiftKey &&
+              !e.ctrlKey &&
+              !e.metaKey &&
+              !isEmpty
+            )
+              handleSubmit(onEnter)(e);
           }}
         >
           <LiteTextEditor

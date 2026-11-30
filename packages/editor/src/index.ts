@@ -21,6 +21,7 @@ export * from "@/helpers/yjs-utils";
 
 export { CORE_EXTENSIONS } from "@/constants/extension";
 export { ADDITIONAL_EXTENSIONS } from "@/constants/extensions";
+export { isIMECompositionEvent } from "@/extensions/enter-key";
 
 // types
 export * from "@/types";
