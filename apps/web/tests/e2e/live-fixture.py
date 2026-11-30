@@ -42,7 +42,7 @@ else:
     if instance is None:
         instance = Instance.objects.create(
             instance_name="E2E",
-            current_version="1.5.3",
+            current_version="1.5.4",
             last_checked_at=timezone.now(),
             instance_id="live-e2e",
         )
