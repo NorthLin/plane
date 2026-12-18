@@ -1,0 +1,91 @@
+name: Release validation
+on:
+  workflow_dispatch:
+  push:
+    branches: [chore/sync-community-stable]
+permissions:
+  contents: read
+jobs:
+  database:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:15.7-alpine
+        env:
+          POSTGRES_USER: plane
+          POSTGRES_PASSWORD: plane-ci-only
+          POSTGRES_DB: plane
+        ports: [5432:5432]
+        options: >-
+          --health-cmd "pg_isready -U plane"
+          --health-interval 5s --health-timeout 5s --health-retries 12
+    env:
+      SECRET_KEY: release-validation-ci-only
+      REDIS_URL: redis://127.0.0.1:6379/0
+      DATABASE_URL: postgresql://plane:plane-ci-only@127.0.0.1:5432/plane
+      APP_VERSION: v1.5.5
+      DJANGO_SETTINGS_MODULE: plane.settings.test
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+      - uses: astral-sh/setup-uv@37802adc94f370d6bfd71619e3f0bf239e1f3b78
+        with:
+          version-file: apps/api/pyproject.toml
+          python-version: '3.12'
+          enable-cache: true
+          cache-dependency-glob: apps/api/uv.lock
+      - name: Install locked API dependencies
+        working-directory: apps/api
+        run: uv sync --locked
+      - name: Migrate previous release database
+        run: |
+          mkdir -p /tmp/plane-v1.5.4
+          git archive 7a86dbdff8d1a4728f67aac4416f519294dbbc7c apps/api | tar -x -C /tmp/plane-v1.5.4
+          apps/api/.venv/bin/python /tmp/plane-v1.5.4/apps/api/manage.py migrate --noinput
+      - name: Migrate current release and check graph
+        working-directory: apps/api
+        run: |
+          uv run --no-sync python manage.py migrate --noinput
+          uv run --no-sync python manage.py migrate --check
+          uv run --no-sync python manage.py makemigrations --check --dry-run
+          uv run --no-sync python manage.py check
+      - name: S3 and security permission contracts
+        working-directory: apps/api
+        run: |
+          uv run --no-sync pytest -q --tb=short \
+            plane/tests/unit/bg_tasks/test_copy_s3_objects.py \
+            plane/tests/contract/app/test_workspace_invitation_verified_email_app.py \
+            plane/tests/contract/app/test_workspace_invitation_token_visibility_app.py \
+            plane/tests/contract/app/test_project_invitation_token_not_listed_app.py \
+            plane/tests/contract/app/test_guest_issue_reactions_app.py \
+            plane/tests/contract/app/test_asset_upload_entity_binding_app.py \
+            plane/tests/contract/app/test_space_asset_binding_app.py \
+            plane/tests/contract/api/test_expand_email_guest_scope.py \
+            plane/tests/unit/license/test_register_instance.py \
+            plane/tests/unit/settings/test_num_proxies.py
+  cli:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-go@v6
+        with:
+          go-version: '1.24'
+          cache-dependency-path: apps/cli/go.sum
+      - working-directory: apps/cli
+        run: go test -race ./... && go vet ./...
+  deployment:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v6
+      - name: Validate deployment configuration and secret preservation
+        run: |
+          bash -n configure.sh apps/cli/install.sh apps/cli/package.sh
+          bash configure.sh http://localhost:8080
+          test "$(stat -c %a .env)" = 600
+          sha256sum .env > /tmp/env-before.sha256
+          if bash configure.sh http://localhost:8080; then exit 1; fi
+          sha256sum -c /tmp/env-before.sha256
+          docker compose config --quiet
+          docker compose config --format json | jq -e '.services.api.environment.APP_VERSION == "v1.5.5" and .services.live.environment.APP_VERSION == "v1.5.5" and (.services.api.environment.LIVE_SERVER_SECRET_KEY | length > 0) and (.services.api.environment.LIVE_SERVER_SECRET_KEY == .services.live.environment.LIVE_SERVER_SECRET_KEY)'

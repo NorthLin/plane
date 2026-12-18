@@ -7,7 +7,7 @@ API、后台任务、数据库、缓存、消息队列和文件存储。CLI 按�
 ## 首次部署
 
 服务器需安装 Docker Engine 和 Compose v2，支持 Linux amd64 / arm64。
-镜像默认从 fonzy666 拉取，版本为 v1.5.4。部署时只需确认实际访问地址和 HTTPS 方式。
+镜像默认从 fonzy666 拉取，版本为 v1.5.5。部署时只需确认实际访问地址和 HTTPS 方式。
 建议至少 2 核、4 GB 内存，并为数据库和附件预留持久化磁盘空间。
 
 在一个新的目录拉取 main 分支，在仓库根目录运行：
@@ -99,7 +99,7 @@ LIVE_EVENTS_ALLOWED_ORIGINS 配置，以逗号分隔。
 
 ## 维护和升级
 
-所有服务镜像默认使用 fonzy666/plane-\*，版本为 v1.5.4。
+所有服务镜像默认使用 fonzy666/plane-\*，版本为 v1.5.5。
 如需覆盖，可编辑 .env 中的 DOCKERHUB_NAMESPACE 和 APP_RELEASE；初始化时也可通过
 DOCKERHUB_NAMESPACE 环境变量和 configure.sh 的第二个参数指定。服务端镜像和 CLI 使用同一个正式版本号。
 
@@ -112,6 +112,27 @@ docker compose pull
 docker compose run --rm migrator
 docker compose up -d
 ```
+
+### 从 v1.5.4 升级至 v1.5.5 的必查配置
+
+不要只更换镜像；同时更新本版本的 docker-compose.yml，并保留原 .env、Compose 项目名和卷名。
+在原 .env 设置 APP_RELEASE=v1.5.5。新版 Compose 将该值作为 APP_VERSION 同时传给
+API、worker、beat-worker、migrator 和 Live，用于实例版本注册与健康检查；自定义编排也必须传入。
+
+LIVE_SERVER_SECRET_KEY 必须是非空随机秘密，API/worker/migrator 与 Live 必须使用相同值。
+已有值请保留；缺失时只新增一次（例如 openssl rand -hex 32），不要重新运行 configure.sh。
+Live 文档转换接口现要求这个服务端秘密；PDF 导出还要求有效会话和 workspace 成员权限。
+不要将秘密暴露给浏览器。API_BASE_URL 保持容器内 API 地址，WEB_URL/CORS_ALLOWED_ORIGINS
+保持真实访问 origin，保留 LIVE_EVENTS_ENABLED 和 WebSocket 网关设置。
+
+NUM_PROXIES 为空时现在默认为 1；只有自带 Caddy 时设为 1，前面再有一层网关通常为 2，
+按真实代理链调整，并收紧 TRUSTED_PROXIES，避免客户端 IP 限流识别错误。
+新实例邀请要求受邀账户完成邮箱验证；检查 SMTP 配置，未配置 SMTP 的实例仍支持认领邀请。
+
+v1.5.4 至本版未增加迁移节点，仍为 db/0126_workspace_events 与
+license/0006_instance_is_current_version_deprecated；仍必须运行 migrator 检查实际数据库，
+更早版本按完整迁移链升级。先停止 API、worker、beat-worker 的业务写入，再执行上面的
+pull / migrator / up 命令；migrator 成功退出后再开放流量。备份数据库和附件，并保留旧镜像版本。
 
 镜像必须使用同一版本；升级保留原有凭据。数据库迁移后的回滚需要匹配的数据库备份。
 移动部署目录或从旧 deployments/release 目录迁移时，先检查原 Compose 项目名和卷名，

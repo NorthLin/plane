@@ -7,7 +7,7 @@ on:
       version:
         description: Existing release tag to publish
         required: true
-        default: v1.5.4
+        default: v1.5.5
 permissions:
   contents: write
 concurrency:
@@ -53,6 +53,8 @@ jobs:
           tar -czf apps/cli/dist/release/plane-deployment.tar.gz docker-compose.yml configure.sh DEPLOYMENT.md -C apps/cli/dist/release README.md
           rm apps/cli/dist/release/README.md
           cp apps/cli/install.sh apps/cli/dist/release/install.sh
+          cd apps/cli/dist/release
+          sha256sum install.sh plane-deployment.tar.gz plane_*.tar.gz > SHA256SUMS
       - name: Publish downloads
         env:
           GH_TOKEN: ${{ github.token }}
