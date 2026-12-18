@@ -31,6 +31,7 @@ jobs:
       REDIS_URL: redis://127.0.0.1:6379/0
       DATABASE_URL: postgresql://plane:plane-ci-only@127.0.0.1:5432/plane
       APP_VERSION: v1.5.5
+      WEB_URL: http://localhost
       DJANGO_SETTINGS_MODULE: plane.settings.test
     steps:
       - uses: actions/checkout@v6
