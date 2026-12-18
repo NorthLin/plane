@@ -58,6 +58,8 @@ x-live-env: &live-env
 
 x-app-env: &app-env
   APP_VERSION: ${APP_RELEASE:-v1.5.5}
+  LIVE_BASE_URL: ${LIVE_BASE_URL:-http://live:3000}
+  LIVE_BASE_PATH: /live/
   LIVE_EVENTS_ENABLED: ${LIVE_EVENTS_ENABLED:-1}
   WEB_URL: ${WEB_URL:-http://localhost}
   DEBUG: ${DEBUG:-0}

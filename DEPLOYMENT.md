@@ -122,8 +122,10 @@ API、worker、beat-worker、migrator 和 Live，用于实例版本注册与健�
 LIVE_SERVER_SECRET_KEY 必须是非空随机秘密，API/worker/migrator 与 Live 必须使用相同值。
 已有值请保留；缺失时只新增一次（例如 openssl rand -hex 32），不要重新运行 configure.sh。
 Live 文档转换接口现要求这个服务端秘密；PDF 导出还要求有效会话和 workspace 成员权限。
-不要将秘密暴露给浏览器。API_BASE_URL 保持容器内 API 地址，WEB_URL/CORS_ALLOWED_ORIGINS
-保持真实访问 origin，保留 LIVE_EVENTS_ENABLED 和 WebSocket 网关设置。
+不要将秘密暴露给浏览器。API_BASE_URL 保持容器内 API 地址；API/worker 的
+LIVE_BASE_URL 默认为 http://live:3000，LIVE_BASE_PATH 为 /live/，用于内部文档转换，
+自定义编排须设置同等配置。WEB_URL/CORS_ALLOWED_ORIGINS 保持真实访问 origin，
+保留 LIVE_EVENTS_ENABLED 和 WebSocket 网关设置。
 
 NUM_PROXIES 为空时现在默认为 1；只有自带 Caddy 时设为 1，前面再有一层网关通常为 2，
 按真实代理链调整，并收紧 TRUSTED_PROXIES，避免客户端 IP 限流识别错误。

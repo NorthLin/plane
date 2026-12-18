@@ -95,4 +95,5 @@ jobs:
           if bash configure.sh http://localhost:8080; then exit 1; fi
           sha256sum -c /tmp/env-before.sha256
           docker compose config --quiet
+          docker compose config --format json | jq -e '.services.api.environment.LIVE_BASE_URL == "http://live:3000" and .services.worker.environment.LIVE_BASE_PATH == "/live/"'
           docker compose config --format json | jq -e '.services.api.environment.APP_VERSION == "v1.5.5" and .services.live.environment.APP_VERSION == "v1.5.5" and (.services.api.environment.LIVE_SERVER_SECRET_KEY | length > 0) and (.services.api.environment.LIVE_SERVER_SECRET_KEY == .services.live.environment.LIVE_SERVER_SECRET_KEY)'
